@@ -6,7 +6,7 @@ Every swap has costs that never show up as a line item: pool fees, price impact,
 
 Built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon/long-tail) (Trading & Financial Markets track).
 
-- **Live app:** _add link after deploying_
+- **Live app:** https://swap-receipt-rho.vercel.app
 - **Demo video:** _add link_
 
 <!-- Add 2–4 screenshots or GIFs here: the receipt, the by-DEX breakdown, an expanded swap. -->
