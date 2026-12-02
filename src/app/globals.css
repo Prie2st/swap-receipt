@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #0c0e12;
+  --color-panel: #14171d;
+  --color-line: #262a33;
+  --color-muted: #8b93a3;
+  --color-paper: #f6f3ea;
+  --color-paper-ink: #1b1d22;
+  --color-loss: #ff6b5b;
+  --color-gain: #3ddc97;
+  --color-accent: #b9a7ff;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: #e8eaef;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Torn-paper bottom edge for the receipt card */
+.receipt-edge {
+  --tooth: 10px;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+  padding-bottom: calc(var(--tooth) + 1.5rem);
+}
+
+@keyframes pulse-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.indeterminate {
+  animation: pulse-bar 1.4s ease-in-out infinite;
+}
