@@ -42,10 +42,21 @@ export async function cg<T = unknown>(path: string, params: Record<string, strin
 
   for (let attempt = 0; ; attempt++) {
     await throttle();
-    const res = await fetch(url, {
-      headers: { "x-cg-pro-api-key": key, accept: "application/json" },
-      cache: "no-store",
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { "x-cg-pro-api-key": key, accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000), // never hang a whole report on one slow request
+      });
+    } catch (err) {
+      // Dropped connections and timeouts happen; retry them like a 5xx.
+      if (attempt < 4) {
+        await new Promise((r) => setTimeout(r, 800 * 2 ** attempt));
+        continue;
+      }
+      throw new CoinGeckoError(503, `CoinGecko could not be reached (${err instanceof Error ? err.message : "network error"}).`);
+    }
     if (res.ok) return (await res.json()) as T;
     if ((res.status === 429 || res.status >= 500) && attempt < 4) {
       await new Promise((r) => setTimeout(r, 800 * 2 ** attempt));

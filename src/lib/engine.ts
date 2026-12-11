@@ -35,7 +35,7 @@ type Emit = (e: ProgressEvent) => void;
 
 type PendingSide = { token: string; amount: number };
 type PendingSwap = { txHash: string; ts: number; time: string; legs: WalletTradeLeg[]; ins: PendingSide[]; outs: PendingSide[] };
-type Price = { usd: number; age: number; pool: { address: string; name: string } | null };
+export type Price = { usd: number; age: number; pool: { address: string; name: string } | null };
 type PoolHint = { pool: string; other: string };
 
 /** Join the legs of multi-hop routes back into the one swap the user saw. */
@@ -86,8 +86,15 @@ function hintsFor(token: string, legs: WalletTradeLeg[]): PoolHint[] {
 
 const minuteOf = (ts: number) => ts - (ts % 60);
 
-/** Dollar price of `token` just before `ts`, or null if no trustworthy price exists. */
-async function usdBefore(token: string, ts: number, hints: PoolHint[], depth = 0, memo = new Map<string, Promise<Price | null>>()): Promise<Price | null> {
+/**
+ * Dollar price of `token` just before `ts`, or null if no trustworthy price exists.
+ *
+ * `memo` holds FINISHED prices only. Caching in-flight lookups instead deadlocks:
+ * two swaps priced in parallel can each wait on the other's unfinished lookup when
+ * token A is priced through B's pool and B through A's. Repeating a little work in
+ * parallel is cheap (candles are cached underneath); the depth limit stops loops.
+ */
+export async function usdBefore(token: string, ts: number, hints: PoolHint[], depth = 0, memo = new Map<string, Price | null>()): Promise<Price | null> {
   if (STABLES[token]) return { usd: 1, age: 0, pool: null };
   if (depth > 2) return null;
   const key = `${token}|${minuteOf(ts)}`;
@@ -103,7 +110,7 @@ async function usdBefore(token: string, ts: number, hints: PoolHint[], depth = 0
     return { usd: c[4] * otherUsd.usd, age, pool: { address: pool, name } };
   };
 
-  const job = (async () => {
+  const best = await (async () => {
     const ref = await referencePool(token);
     let best = ref ? await attempt(ref.address, ref.other, ref.name).catch(() => null) : null;
     if (!best || best.age > PREFER_FRESHER_AFTER_SEC) {
@@ -115,8 +122,8 @@ async function usdBefore(token: string, ts: number, hints: PoolHint[], depth = 0
     }
     return best;
   })();
-  if (hints.length === 0) memo.set(key, job);
-  return job;
+  if (hints.length === 0) memo.set(key, best);
+  return best;
 }
 
 export async function buildReport(wallet: string, days: number, emit: Emit): Promise<Report> {
@@ -131,7 +138,7 @@ export async function buildReport(wallet: string, days: number, emit: Emit): Pro
   emit({ type: "progress", stage: "Looking up tokens" });
   const meta = await tokenMeta(allTokens);
 
-  const memo = new Map<string, Promise<Price | null>>();
+  const memo = new Map<string, Price | null>();
   let done = 0;
   emit({ type: "progress", stage: "Finding the market price at each swap", done, total: pending.length });
 

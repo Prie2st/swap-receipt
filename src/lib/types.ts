@@ -61,3 +61,33 @@ export type ProgressEvent =
   | { type: "progress"; stage: string; done?: number; total?: number }
   | { type: "result"; report: Report }
   | { type: "error"; message: string };
+
+// ---- "Before you swap" check ----
+
+export type CheckToken = { mint: string; symbol: string; name: string; image: string | null; priceUsd: number; priceSource: string };
+
+export type CheckSize = {
+  multiplier: number; // 0.5, 1 or 2 times the amount asked about
+  amountIn: number;
+  amountOut: number;
+  minOut: number; // after slippage
+  valueInUsd: number;
+  valueOutUsd: number;
+  costUsd: number;
+  costPct: number;
+  worstCaseCostPct: number; // if only the minimum output arrives
+  priceImpactPct: number | null;
+  feeBps: number | null;
+  slippageBps: number | null;
+  router: string | null;
+  route: string[];
+};
+
+export type CheckResult = {
+  input: CheckToken;
+  output: CheckToken;
+  sizes: CheckSize[];
+  verdict: "good" | "ok" | "bad";
+  notes: string[];
+  quotedAt: string;
+};

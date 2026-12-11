@@ -10,8 +10,11 @@ import { ReportView } from "@/components/ReportView";
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
 
+// Public wallets that make good examples: an everyday meme-coin trader, and a
+// professional trading bot for contrast (bots pay almost nothing; people pay a lot more).
 const EXAMPLES = [
-  { label: "Active SOL trader", address: "5wi3iu37tJv72n8Z8Xz8bnz9wvkSS16mM4SThKAh4wkn" },
+  { label: "Meme-coin trader", address: "DuEVXPCXvxKb66UMzqgNom4hxxXgU38SSzvrHgTEFvVn" },
+  { label: "Trading bot", address: "5wi3iu37tJv72n8Z8Xz8bnz9wvkSS16mM4SThKAh4wkn" },
 ];
 
 type Progress = { stage: string; done?: number; total?: number };
@@ -125,9 +128,14 @@ export default function Home() {
           <span className="grid h-7 w-7 place-items-center rounded-md bg-paper font-mono text-sm text-paper-ink">≡</span>
           Swap Receipt
         </Link>
-        <a href="#method" className="text-sm text-muted hover:text-white">
-          How it works
-        </a>
+        <nav className="flex items-center gap-5 text-sm text-muted">
+          <Link href="/check" className="rounded-lg border border-line px-3 py-1.5 text-white hover:bg-white/5">
+            Before you swap
+          </Link>
+          <a href="#method" className="hidden hover:text-white sm:inline">
+            How it works
+          </a>
+        </nav>
       </header>
 
       <section className="pt-10 pb-8 text-center">

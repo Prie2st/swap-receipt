@@ -16,6 +16,9 @@ Built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon/long-ta
 - **The receipt:** total swapped, total hidden cost in dollars and as a share of every dollar swapped, how many swaps landed worse or better than the market, and a yearly projection.
 - **By DEX and by token:** where the money went, so you can see which venues and which tokens cost you most.
 - **Your most expensive swaps**, plus every swap. Each one opens up to show the exact prices used, the pool each price came from, how old that price was, and a Solscan link to the transaction.
+- **Before you swap** (`/check`): enter a swap you're about to make and see its hidden cost *in advance*. Swap Receipt gets a live quote from Jupiter and values both sides at the market price right now, measured the same way past swaps are. It also quotes half and double the size, so you can see when a trade is too big for the token's pools, and gives plain tips such as "swapping in two halves could save about $5.53".
+
+**Try it:** the home page has two example wallets. An everyday meme-coin trader paid **$111.66 in hidden costs on $5,750 of swaps in one week (1.94%, about $5,800 a year)**, while a professional trading bot pays almost nothing. That gap is the point: the costs fall on ordinary people.
 
 ## How the numbers are calculated
 
@@ -42,12 +45,18 @@ All market data comes from the CoinGecko API (onchain endpoints, network `solana
 | Token names, symbols, logos | `GET /onchain/networks/solana/tokens/multi/{addresses}` |
 | Choosing each token's reference pool | `GET /onchain/networks/solana/tokens/{address}/pools` |
 | Market price just before each swap | `GET /onchain/networks/solana/pools/{pool}/ohlcv/minute?currency=token` |
+| Before you swap: token decimals and a fallback price | `GET /onchain/networks/solana/tokens/multi/{addresses}` |
+
+The "Before you swap" check also asks [Jupiter's Swap API](https://developers.jup.ag) for quotes (read-only; nothing is signed). The market side of every comparison is always CoinGecko.
+
+**Reliability:** every CoinGecko and Jupiter request has a timeout and retries dropped connections, so one slow request can't stall a report. Prices for related tokens are resolved without waiting on each other, which avoids a deadlock we found when two tokens were each priced through the other's pool.
 
 The API key stays on the server (`src/lib/coingecko.ts`). Requests are rate-limited, retried on errors and cached in memory. "Data by CoinGecko API" is shown on every page.
 
 ## How Solana is used
 
 - **Solana onchain data** is the whole product: every swap analysed is a Solana DEX trade (Raydium, Orca, Meteora, PumpSwap and others), priced from Solana pools.
+- **Before-you-swap quotes** come from Jupiter, Solana's main swap router, for the exact route you'd get, with a one-click link to make the swap there.
 - **Connect a Solana wallet** (Phantom, Solflare, Backpack or any Wallet Standard wallet) to load your own receipt. It only reads your public address: nothing is signed or sent. You can also paste any address.
 - Every swap links to its transaction on Solscan, and every price links to the Solana pool it came from.
 
@@ -59,7 +68,7 @@ You need [Node.js](https://nodejs.org) 20 or newer and a CoinGecko API key with 
 git clone <this repo>
 cd hidden-cost
 npm install
-cp .env.example .env.local   # then paste your key into .env.local
+cp .env.example .env.local   # then paste your key into .env.local (JUPITER_API_KEY is optional)
 npm run dev
 ```
 
@@ -73,6 +82,10 @@ src/lib/engine.ts         The hidden-cost calculation
 src/app/api/report/       API route that streams progress, then the finished report
 src/app/page.tsx          Wallet input, connect button, progress
 src/components/ReportView.tsx   The receipt, breakdowns and swap list
+src/lib/check.ts          Before you swap: quote vs market at 0.5×, 1× and 2× the size, plus tips
+src/lib/jupiter.ts        Jupiter Swap API v2 quotes (read-only)
+src/app/check/page.tsx    The "Before you swap" screen
+src/app/api/check/        API route for the check
 ```
 
 ## Built during the hackathon
