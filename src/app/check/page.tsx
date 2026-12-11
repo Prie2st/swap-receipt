@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { CheckResult, CheckSize } from "@/lib/types";
+import { Badge, SiteFooter, SiteHeader } from "@/components/Chrome";
 import { amount as fmtAmount, pct, shortAddr, usd } from "@/lib/format";
 
 // Popular Solana tokens (mints verified against CoinGecko). Any other token can be pasted.
@@ -31,10 +32,14 @@ const CUSTOM = "custom";
 function TokenField({ label, mint, setMint }: { label: string; mint: string; setMint: (m: string) => void }) {
   const known = TOKENS.some((t) => t.mint === mint);
   const [custom, setCustom] = useState(!known && mint !== "");
+  const id = `tok-${label.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <div>
-      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted">{label}</label>
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-[12px] font-medium leading-4 text-ink-subtle">
+        {label}
+      </label>
       <select
+        id={id}
         value={custom ? CUSTOM : mint}
         onChange={(e) => {
           if (e.target.value === CUSTOM) {
@@ -45,7 +50,7 @@ function TokenField({ label, mint, setMint }: { label: string; mint: string; set
             setMint(e.target.value);
           }
         }}
-        className="w-full rounded-xl bg-ink px-3 py-3 font-medium outline-none ring-accent/60 focus:ring-2"
+        className="h-10 w-full cursor-pointer rounded-full border border-hairline-strong bg-canvas px-4 text-[14px] font-medium text-ink-strong shadow-ring outline-none hover:bg-surface"
       >
         {TOKENS.map((t) => (
           <option key={t.mint} value={t.mint}>
@@ -60,8 +65,9 @@ function TokenField({ label, mint, setMint }: { label: string; mint: string; set
           value={mint}
           onChange={(e) => setMint(e.target.value.trim())}
           placeholder="Paste a Solana token address"
+          aria-label={`${label}: token address`}
           spellCheck={false}
-          className="mt-2 w-full rounded-xl bg-ink px-3 py-2.5 font-mono text-xs outline-none ring-accent/60 placeholder:font-sans focus:ring-2"
+          className="addr mt-2 h-9 w-full rounded-md border border-control-border bg-canvas px-3 font-mono text-[12px] text-ink-strong outline-none placeholder:font-sans placeholder:text-[13px] placeholder:text-ink-subtle"
         />
       )}
     </div>
@@ -69,9 +75,9 @@ function TokenField({ label, mint, setMint }: { label: string; mint: string; set
 }
 
 const VERDICT = {
-  good: { label: "Fair price", cls: "bg-gain/15 text-gain", line: "This swap costs very little versus the market. Go ahead." },
-  ok: { label: "Noticeable cost", cls: "bg-[#f5b942]/15 text-[#f5b942]", line: "You'd lose a noticeable slice to fees and price impact. Check the tips below." },
-  bad: { label: "Expensive", cls: "bg-loss/15 text-loss", line: "This swap would cost a lot versus the market. Consider a smaller size or another route." },
+  good: { label: "Fair price", tone: "success", line: "This swap costs very little versus the market. Go ahead." },
+  ok: { label: "Noticeable cost", tone: "warning", line: "You'd lose a noticeable slice to fees and price impact. Check the tips below." },
+  bad: { label: "Expensive", tone: "danger", line: "This swap would cost a lot versus the market. Consider a smaller size or another route." },
 } as const;
 
 export default function CheckPage() {
@@ -110,150 +116,158 @@ export default function CheckPage() {
   const main = result?.sizes.find((s) => s.multiplier === 1);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 pb-20">
-      <header className="flex items-center justify-between py-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-paper font-mono text-sm text-paper-ink">≡</span>
-          Swap Receipt
-        </Link>
-        <nav className="flex gap-5 text-sm text-muted">
-          <Link href="/" className="hover:text-white">
-            My receipt
-          </Link>
-          <span className="text-white">Before you swap</span>
-        </nav>
-      </header>
+    <>
+      <SiteHeader active="check" />
+      <main className="mx-auto w-full max-w-[1120px] px-4 sm:px-6">
+        <section className="pt-16 pb-10 text-center sm:pt-24">
+          <h1 className="mx-auto max-w-3xl text-[clamp(2.25rem,1.4rem+3vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.035em] text-ink-strong text-balance">
+            See the hidden cost before you swap.
+          </h1>
+          <p className="mx-auto mt-5 max-w-[620px] text-[18px] leading-7 tracking-[-0.01em] text-ink-subtle text-pretty">
+            We get a live quote from Jupiter and compare it with CoinGecko&apos;s market price, the same way your receipt prices past swaps.
+            Then we check half and double the size, so you can see if your trade is too big for the pools.
+          </p>
+        </section>
 
-      <section className="pt-8 pb-8 text-center">
-        <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          See the hidden cost <span className="text-accent">before</span> you swap.
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted text-pretty">
-          We get a live quote from Jupiter and compare it with CoinGecko&apos;s market price, the same way your receipt prices past swaps. Then we
-          check half and double the size, so you can see if your trade is too big for the pools.
-        </p>
-      </section>
-
-      <form onSubmit={run} className="mx-auto max-w-3xl rounded-2xl border border-line bg-panel p-4 shadow-2xl shadow-black/40">
-        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1.1fr_auto_1fr]">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted" htmlFor="amt">
-              Amount
-            </label>
-            <input
-              id="amt"
-              inputMode="decimal"
-              value={amountText}
-              onChange={(e) => setAmountText(e.target.value.replace(/[^0-9.,]/g, ""))}
-              className="num w-full rounded-xl bg-ink px-3 py-3 text-lg font-semibold outline-none ring-accent/60 focus:ring-2"
-            />
+        <form onSubmit={run} className="mx-auto max-w-[760px] rounded-xl bg-canvas p-4 shadow-md sm:p-5">
+          {/* Banking-style amount well: label, large tabular value, token selector pills. */}
+          <div className="rounded-xl bg-surface-2 p-4">
+            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto_minmax(0,11rem)]">
+              <div className="min-w-0">
+                <label htmlFor="amt" className="mb-1.5 block text-[12px] font-medium leading-4 text-ink-subtle">
+                  Amount
+                </label>
+                <input
+                  id="amt"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amountText}
+                  onChange={(e) => setAmountText(e.target.value.replace(/[^0-9.,]/g, ""))}
+                  className="num h-10 w-full bg-transparent text-[28px] font-medium leading-9 tracking-[-0.02em] text-ink-strong outline-none"
+                />
+              </div>
+              <TokenField label="You swap" mint={inMint} setMint={(m) => (setInMint(m), setResult(null))} />
+              <button
+                type="button"
+                onClick={flip}
+                className="grid h-10 w-10 place-items-center self-end rounded-full border border-hairline-strong bg-canvas text-ink-subtle hover:bg-surface hover:text-ink-strong"
+                aria-label="Swap direction"
+              >
+                ⇄
+              </button>
+              <TokenField label="For" mint={outMint} setMint={(m) => (setOutMint(m), setResult(null))} />
+            </div>
           </div>
-          <TokenField label="You swap" mint={inMint} setMint={(m) => (setInMint(m), setResult(null))} />
-          <button type="button" onClick={flip} className="mb-0.5 h-11 rounded-xl border border-line px-3 text-muted hover:text-white" aria-label="Swap direction">
-            ⇄
+          <button
+            type="submit"
+            disabled={loading}
+            aria-busy={loading}
+            className="mt-4 h-10 w-full rounded-control bg-primary px-4 text-[14px] font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+          >
+            {loading ? "Getting 3 quotes from Jupiter…" : "Check this swap"}
           </button>
-          <TokenField label="For" mint={outMint} setMint={(m) => (setOutMint(m), setResult(null))} />
-        </div>
-        <button type="submit" disabled={loading} className="mt-4 w-full rounded-xl bg-paper px-5 py-3 font-semibold text-paper-ink hover:bg-white disabled:opacity-60">
-          {loading ? "Getting 3 quotes from Jupiter…" : "Check this swap"}
-        </button>
-        <p className="mt-2 text-center text-xs text-muted">Read-only. Nothing is signed or sent; swap wherever you like afterwards.</p>
-      </form>
+          <p className="mt-3 text-center text-[12px] leading-4 text-ink-subtle">Read-only. Nothing is signed or sent; swap wherever you like afterwards.</p>
+        </form>
 
-      {error && (
-        <div className="mx-auto mt-6 max-w-3xl rounded-xl border border-loss/40 bg-loss/10 px-4 py-3 text-sm text-loss" role="alert">
-          {error}
-        </div>
-      )}
-
-      {result && main && (
-        <section className="mx-auto mt-10 grid max-w-4xl items-start gap-6 md:grid-cols-[minmax(0,360px)_1fr]">
-          <div className="receipt-edge rounded-t-xl bg-paper px-6 pt-6 font-mono text-paper-ink shadow-2xl shadow-black/50">
-            <p className="text-center text-xs tracking-[0.3em]">SWAP PREVIEW</p>
-            <p className="mt-1 text-center text-xs opacity-70">{new Date(result.quotedAt).toUTCString()}</p>
-            <div className="my-4 border-t border-dashed border-paper-ink/40" />
-            <Row k="You give" v={`${fmtAmount(main.amountIn)} ${result.input.symbol}`} />
-            <Row k="Worth at market" v={usd(main.valueInUsd)} muted />
-            <Row k="You get" v={`${fmtAmount(main.amountOut)} ${result.output.symbol}`} />
-            <Row k="Worth at market" v={usd(main.valueOutUsd)} muted />
-            <div className="my-4 border-t border-dashed border-paper-ink/40" />
-            <div className="flex items-end justify-between">
-              <span className="text-sm font-semibold">HIDDEN COST</span>
-              <span className={`num text-3xl font-bold ${main.costUsd > 0.005 ? "text-[#c2321f]" : "text-[#13804f]"}`}>{usd(main.costUsd)}</span>
-            </div>
-            <p className="num mt-1 text-right text-xs opacity-70">{pct(main.costPct)} of what you give</p>
-            {main.worstCaseCostPct - main.costPct > 0.05 && (
-              <p className="num mt-1 text-right text-xs opacity-70">Worst case with slippage: {pct(main.worstCaseCostPct)}</p>
-            )}
-            <div className="my-4 border-t border-dashed border-paper-ink/40" />
-            <p className="text-center text-[10px] leading-relaxed opacity-60">
-              Quote: Jupiter{main.router ? ` (${main.router})` : ""}
-              {main.route.length ? ` via ${main.route.join(" → ")}` : ""}
-              <br />
-              Market: CoinGecko · {result.input.priceSource} / {result.output.priceSource}
-            </p>
+        {error && (
+          <div className="mx-auto mt-8 flex max-w-[760px] items-start gap-2 rounded-lg bg-danger-fill px-4 py-3 text-[14px] text-on-danger" role="alert">
+            <span aria-hidden className="mt-px font-medium">!</span>
+            <span>{error}</span>
           </div>
+        )}
 
-          <div className="space-y-4">
-            <div className={`rounded-2xl px-5 py-4 ${VERDICT[result.verdict].cls}`}>
-              <p className="text-lg font-semibold">{VERDICT[result.verdict].label}</p>
-              <p className="mt-0.5 text-sm text-white/80">{VERDICT[result.verdict].line}</p>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-panel p-5">
-              <h2 className="text-sm font-semibold text-muted">How size changes the cost</h2>
-              <div className="mt-3 space-y-2.5">
-                {result.sizes.map((s) => (
-                  <SizeRow key={s.multiplier} s={s} max={Math.max(...result.sizes.map((x) => Math.abs(x.costPct)), 0.05)} sym={result.input.symbol} />
-                ))}
+        {result && main && (
+          <section className="mx-auto mt-16 grid max-w-[1000px] items-start gap-8 md:grid-cols-[minmax(0,360px)_1fr]" aria-live="polite">
+            <div className="receipt-shadow mx-auto w-full max-w-[360px]">
+              <div className="receipt-edge rounded-t-lg bg-paper px-6 pt-6 font-mono text-[13px] leading-5 text-paper-ink">
+                <p className="text-center text-[11px] font-medium uppercase tracking-[0.3em]">Swap preview</p>
+                <p className="mt-1 text-center text-[12px] text-ink-subtle">{new Date(result.quotedAt).toUTCString()}</p>
+                <div className="my-4 border-t border-dashed border-paper-rule" />
+                <Row k="You give" v={`${fmtAmount(main.amountIn)} ${result.input.symbol}`} />
+                <Row k="Worth at market" v={usd(main.valueInUsd)} muted />
+                <Row k="You get" v={`${fmtAmount(main.amountOut)} ${result.output.symbol}`} />
+                <Row k="Worth at market" v={usd(main.valueOutUsd)} muted />
+                <div className="my-4 border-t border-dashed border-paper-rule" />
+                <div className="flex items-end justify-between">
+                  <span className="text-[12px] font-medium uppercase tracking-[0.08em]">Hidden cost</span>
+                  <span className={`num text-[32px] font-medium leading-9 tracking-[-0.025em] ${main.costUsd > 0.005 ? "text-on-danger" : "text-on-success"}`}>
+                    {usd(main.costUsd)}
+                  </span>
+                </div>
+                <p className="num mt-1 text-right text-[12px] text-ink-subtle">{pct(main.costPct)} of what you give</p>
+                {main.worstCaseCostPct - main.costPct > 0.05 && (
+                  <p className="num mt-1 text-right text-[12px] text-ink-subtle">Worst case with slippage: {pct(main.worstCaseCostPct)}</p>
+                )}
+                <div className="my-4 border-t border-dashed border-paper-rule" />
+                <p className="text-center text-[11px] leading-4 text-ink-subtle">
+                  Quote: Jupiter{main.router ? ` (${main.router})` : ""}
+                  {main.route.length ? ` via ${main.route.join(" → ")}` : ""}
+                  <br />
+                  Market: CoinGecko · {result.input.priceSource} / {result.output.priceSource}
+                </p>
               </div>
             </div>
 
-            {result.notes.length > 0 && (
-              <ul className="space-y-2 rounded-2xl border border-line bg-panel p-5 text-sm">
-                {result.notes.map((n) => (
-                  <li key={n} className="flex gap-2">
-                    <span className="text-accent">→</span>
-                    <span>{n}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="space-y-4">
+              <div className="rounded-lg border border-hairline p-4">
+                <Badge tone={VERDICT[result.verdict].tone}>{VERDICT[result.verdict].label}</Badge>
+                <p className="mt-2 text-[14px] text-ink">{VERDICT[result.verdict].line}</p>
+              </div>
 
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={`https://jup.ag/swap/${result.input.mint}-${result.output.mint}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-lg bg-paper px-4 py-2.5 text-sm font-semibold text-paper-ink hover:bg-white"
-              >
-                Swap on Jupiter ↗
-              </a>
-              <Link href="/" className="rounded-lg border border-line px-4 py-2.5 text-sm hover:bg-white/5">
-                See what your past swaps cost
-              </Link>
+              <div className="rounded-lg border border-hairline">
+                <h2 className="border-b border-hairline px-4 py-3 text-[13px] font-medium leading-4 text-ink-strong">How size changes the cost</h2>
+                <ul>
+                  {result.sizes.map((s) => (
+                    <SizeRow key={s.multiplier} s={s} max={Math.max(...result.sizes.map((x) => Math.abs(x.costPct)), 0.05)} sym={result.input.symbol} />
+                  ))}
+                </ul>
+              </div>
+
+              {result.notes.length > 0 && (
+                <ul className="space-y-2 rounded-lg bg-info-fill p-4 text-[14px] text-on-info">
+                  {result.notes.map((n) => (
+                    <li key={n} className="flex gap-2">
+                      <span aria-hidden>→</span>
+                      <span>{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={`https://jup.ag/swap/${result.input.mint}-${result.output.mint}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center rounded-control bg-inverse px-3 text-[13px] font-medium text-on-inverse hover:bg-inverse-hover"
+                >
+                  Swap on Jupiter ↗
+                </a>
+                <Link
+                  href="/"
+                  className="inline-flex h-8 items-center rounded-control border border-hairline-strong bg-canvas px-3 text-[13px] font-medium text-ink-strong hover:bg-surface-2"
+                >
+                  See what your past swaps cost
+                </Link>
+              </div>
+              <p className="text-[12px] leading-4 text-ink-subtle">
+                <span className="font-mono">
+                  {result.input.symbol}: {shortAddr(result.input.mint)} · {result.output.symbol}: {shortAddr(result.output.mint)}
+                </span>
+                . Quotes change by the second; this is a snapshot, not a promise.
+              </p>
             </div>
-            <p className="text-xs text-muted">
-              {result.input.symbol}: {shortAddr(result.input.mint)} · {result.output.symbol}: {shortAddr(result.output.mint)}. Quotes change by the
-              second; this is a snapshot, not a promise.
-            </p>
-          </div>
-        </section>
-      )}
-
-      <footer className="mt-24 flex flex-col items-center gap-2 border-t border-line pt-8 text-center text-xs text-muted">
-        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer" className="hover:text-white">
-          Data by CoinGecko API
-        </a>
-        <p>Quotes by Jupiter. Built for the Long Tail hackathon on Solana. Not financial advice.</p>
-      </footer>
-    </main>
+          </section>
+        )}
+      </main>
+      <SiteFooter extra="Quotes by Jupiter" />
+    </>
   );
 }
 
 function Row({ k, v, muted }: { k: string; v: string; muted?: boolean }) {
   return (
-    <div className={`num flex justify-between py-0.5 text-sm ${muted ? "pl-3 text-xs opacity-60" : ""}`}>
+    <div className={`num flex justify-between py-0.5 ${muted ? "pl-3 text-[12px] text-ink-subtle" : ""}`}>
       <span>{k}</span>
       <span>{v}</span>
     </div>
@@ -263,20 +277,20 @@ function Row({ k, v, muted }: { k: string; v: string; muted?: boolean }) {
 function SizeRow({ s, max, sym }: { s: CheckSize; max: number; sym: string }) {
   const label = s.multiplier === 1 ? "Your size" : s.multiplier < 1 ? "Half" : "Double";
   return (
-    <div className="grid grid-cols-[minmax(0,8.5rem)_1fr_auto] items-center gap-3 text-sm">
-      <span className={s.multiplier === 1 ? "font-semibold" : "text-muted"}>
+    <li className="grid min-h-10 grid-cols-[minmax(0,6.5rem)_1fr_auto] sm:grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 border-b border-hairline px-4 py-2 text-[14px] last:border-0">
+      <span className={s.multiplier === 1 ? "font-medium text-ink-strong" : "text-ink"}>
         {label}
-        <span className="num ml-1 text-xs text-muted">
+        <span className="num ml-1.5 text-[12px] font-normal text-ink-subtle">
           {fmtAmount(s.amountIn)} {sym}
         </span>
       </span>
-      <div className="h-2 rounded-full bg-ink">
-        <div className={`h-full rounded-full ${s.costPct > 0 ? "bg-loss" : "bg-gain"}`} style={{ width: `${Math.max(2, (Math.abs(s.costPct) / max) * 100)}%` }} />
+      <div className="h-1.5 rounded-full bg-surface-2" aria-hidden>
+        <div className={`h-full rounded-full ${s.costPct > 0 ? "bg-danger" : "bg-success"}`} style={{ width: `${Math.max(2, (Math.abs(s.costPct) / max) * 100)}%` }} />
       </div>
-      <span className="num w-28 text-right">
-        <span className={s.costPct > 0 ? "text-loss" : "text-gain"}>{pct(s.costPct)}</span>
-        <span className="ml-1.5 text-xs text-muted">{usd(s.costUsd)}</span>
+      <span className="num text-right sm:w-28">
+        <span className={s.costPct > 0 ? "text-on-danger" : "text-on-success"}>{pct(s.costPct)}</span>
+        <span className="ml-1.5 text-[12px] text-ink-subtle">{usd(s.costUsd)}</span>
       </span>
-    </div>
+    </li>
   );
 }

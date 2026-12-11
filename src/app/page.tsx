@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Wallet } from "@wallet-standard/base";
 import type { ProgressEvent, Report } from "@/lib/types";
 import { connectWallet, onWalletsChange, solanaWallets } from "@/lib/wallet";
-import Link from "next/link";
 import { ReportView } from "@/components/ReportView";
+import { SiteFooter, SiteHeader } from "@/components/Chrome";
 
 const PERIODS = [7, 30, 90] as const;
 type Period = (typeof PERIODS)[number];
@@ -122,148 +122,138 @@ export default function Home() {
   const loading = progress !== null;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 pb-20">
-      <header className="flex items-center justify-between py-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid h-7 w-7 place-items-center rounded-md bg-paper font-mono text-sm text-paper-ink">≡</span>
-          Swap Receipt
-        </Link>
-        <nav className="flex items-center gap-5 text-sm text-muted">
-          <Link href="/check" className="rounded-lg border border-line px-3 py-1.5 text-white hover:bg-white/5">
-            Before you swap
-          </Link>
-          <a href="#method" className="hidden hover:text-white sm:inline">
-            How it works
-          </a>
-        </nav>
-      </header>
-
-      <section className="pt-10 pb-8 text-center">
-        <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          What did your Solana swaps <span className="text-loss">really</span> cost?
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted text-pretty">
-          Fees, price impact, slippage and sandwich attacks never show up as a line item. We compare every swap you made with the
-          market price just before it, and add up the difference.
-        </p>
-      </section>
-
-      <form onSubmit={submit} className="mx-auto max-w-3xl rounded-2xl border border-line bg-panel p-3 shadow-2xl shadow-black/40">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Paste any Solana wallet address"
-            spellCheck={false}
-            autoComplete="off"
-            aria-label="Solana wallet address"
-            className="min-w-0 flex-1 rounded-xl bg-ink px-4 py-3 font-mono text-sm outline-none ring-accent/60 placeholder:font-sans placeholder:text-muted focus:ring-2"
-          />
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => (wallets.length === 1 ? pickWallet(wallets[0]) : setPickerOpen((o) => !o))}
-              className="w-full rounded-xl border border-line px-4 py-3 text-sm font-medium hover:bg-white/5 sm:w-auto"
-            >
-              Connect wallet
-            </button>
-            {pickerOpen && (
-              <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-panel p-2 shadow-xl">
-                {wallets.length === 0 ? (
-                  <p className="p-3 text-sm text-muted">
-                    No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or paste an address instead.
-                  </p>
-                ) : (
-                  wallets.map((w) => (
-                    <button
-                      key={w.name}
-                      type="button"
-                      onClick={() => pickWallet(w)}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-white/5"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={w.icon} alt="" className="h-6 w-6 rounded" />
-                      {w.name}
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-xl bg-paper px-5 py-3 text-sm font-semibold text-paper-ink hover:bg-white disabled:opacity-60"
-          >
-            {loading ? "Checking…" : "Get my receipt"}
-          </button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
-          <div className="flex items-center gap-1 rounded-lg bg-ink p-1" role="radiogroup" aria-label="Period">
-            {PERIODS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="radio"
-                aria-checked={days === p}
-                onClick={() => setDays(p)}
-                className={`rounded-md px-3 py-1 ${days === p ? "bg-panel text-white" : "text-muted hover:text-white"}`}
-              >
-                {p} days
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 text-muted">
-            Try:
-            {EXAMPLES.map((ex) => (
-              <button
-                key={ex.address}
-                type="button"
-                onClick={() => {
-                  setAddress(ex.address);
-                  run(ex.address, days);
-                }}
-                className="rounded-md border border-line px-2 py-1 text-xs hover:text-white"
-              >
-                {ex.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <p className="mt-2 px-1 text-xs text-muted">Read-only. Connecting only shares your public address: nothing is signed or sent.</p>
-      </form>
-
-      {loading && (
-        <div className="mx-auto mt-10 max-w-md text-center" aria-live="polite">
-          <p className="text-sm text-muted">
-            {progress.stage}
-            {progress.total ? ` · ${progress.done ?? 0} of ${progress.total}` : progress.done ? ` · ${progress.done} found` : ""}
+    <>
+      <SiteHeader active="receipt" />
+      <main className="mx-auto w-full max-w-[1120px] px-4 sm:px-6">
+        {/* Hero (HA1, centred statement): one headline, one lede, one form. */}
+        <section className="pt-16 pb-10 text-center sm:pt-24">
+          <h1 className="mx-auto max-w-3xl text-[clamp(2.25rem,1.4rem+3vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.035em] text-ink-strong text-balance">
+            What did your Solana swaps really cost?
+          </h1>
+          <p className="mx-auto mt-5 max-w-[620px] text-[18px] leading-7 tracking-[-0.01em] text-ink-subtle text-pretty">
+            Fees, price impact, slippage and sandwich attacks never show up as a line item. We compare every swap you made with the market
+            price just before it, and add up the difference.
           </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-            {progress.total ? (
-              <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.max(4, ((progress.done ?? 0) / progress.total) * 100)}%` }} />
-            ) : (
-              <div className="indeterminate h-full w-1/3 rounded-full bg-accent" />
-            )}
+        </section>
+
+        <form onSubmit={submit} className="mx-auto max-w-[760px] rounded-xl bg-canvas p-4 shadow-md sm:p-5">
+          <label htmlFor="wallet" className="mb-2 block text-[13px] font-medium leading-4 text-ink-strong">
+            Solana wallet
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="wallet"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Paste any Solana wallet address"
+              spellCheck={false}
+              autoComplete="off"
+              className="addr h-10 min-w-0 flex-1 rounded-md border border-control-border bg-canvas px-3 font-mono text-[13px] text-ink-strong outline-none placeholder:font-sans placeholder:text-[14px] placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-primary"
+            />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => (wallets.length === 1 ? pickWallet(wallets[0]) : setPickerOpen((o) => !o))}
+                aria-expanded={pickerOpen}
+                className="h-10 w-full whitespace-nowrap rounded-control border border-hairline-strong bg-canvas px-4 text-[14px] font-medium text-ink-strong hover:bg-surface-2 sm:w-auto"
+              >
+                Connect wallet
+              </button>
+              {pickerOpen && (
+                <div className="absolute right-0 z-[60] mt-2 w-64 rounded-lg bg-canvas p-1 shadow-md">
+                  {wallets.length === 0 ? (
+                    <p className="p-3 text-[13px] text-ink-subtle">
+                      No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or paste an address instead.
+                    </p>
+                  ) : (
+                    wallets.map((w) => (
+                      <button
+                        key={w.name}
+                        type="button"
+                        onClick={() => pickWallet(w)}
+                        className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[14px] text-ink hover:bg-surface-2"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={w.icon} alt="" className="h-4 w-4 rounded-xs" />
+                        {w.name}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              aria-busy={loading}
+              className="h-10 whitespace-nowrap rounded-control bg-primary px-4 text-[14px] font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            >
+              {loading ? "Checking…" : "Get my receipt"}
+            </button>
           </div>
-          <p className="mt-3 text-xs text-muted">Busy wallets can take a minute: we look up the market price at the moment of every swap.</p>
-        </div>
-      )}
 
-      {error && !loading && (
-        <div className="mx-auto mt-8 max-w-3xl rounded-xl border border-loss/40 bg-loss/10 px-4 py-3 text-sm text-loss" role="alert">
-          {error}
-        </div>
-      )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-control bg-surface-2 p-0.5" role="radiogroup" aria-label="Period">
+              {PERIODS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={days === p}
+                  onClick={() => setDays(p)}
+                  className={`h-7 rounded-md px-3 text-[13px] font-medium ${days === p ? "bg-canvas text-ink-strong shadow-ring" : "text-ink-subtle hover:text-ink-strong"}`}
+                >
+                  {p} days
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-subtle">
+              Try an example:
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.address}
+                  type="button"
+                  onClick={() => {
+                    setAddress(ex.address);
+                    run(ex.address, days);
+                  }}
+                  className="h-7 rounded-full border border-hairline-strong px-3 text-[13px] text-ink hover:bg-surface-2"
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-[12px] leading-4 text-ink-subtle">Read-only. Connecting only shares your public address: nothing is signed or sent.</p>
+        </form>
 
-      {report && <ReportView report={report} />}
+        {loading && (
+          <div className="mx-auto mt-10 max-w-md text-center" aria-live="polite">
+            <p className="num text-[13px] text-ink">
+              {progress.stage}
+              {progress.total ? ` · ${progress.done ?? 0} of ${progress.total}` : progress.done ? ` · ${progress.done} found` : ""}
+            </p>
+            <div className="mt-3 h-1 overflow-hidden rounded-full bg-surface-2">
+              {progress.total ? (
+                <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${Math.max(4, ((progress.done ?? 0) / progress.total) * 100)}%` }} />
+              ) : (
+                <div className="indeterminate h-full w-1/3 rounded-full bg-primary" />
+              )}
+            </div>
+            <p className="mt-3 text-[12px] leading-4 text-ink-subtle">Busy wallets can take a minute: we look up the market price at the moment of every swap.</p>
+          </div>
+        )}
 
-      <footer className="mt-24 flex flex-col items-center gap-2 border-t border-line pt-8 text-center text-xs text-muted">
-        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer" className="hover:text-white">
-          Data by CoinGecko API
-        </a>
-        <p>Built for the Long Tail hackathon on Solana. Not financial advice.</p>
-      </footer>
-    </main>
+        {error && !loading && (
+          <div className="mx-auto mt-8 flex max-w-[760px] items-start gap-2 rounded-lg bg-danger-fill px-4 py-3 text-[14px] text-on-danger" role="alert">
+            <span aria-hidden className="mt-px font-medium">!</span>
+            <span>{error}</span>
+          </div>
+        )}
+
+        {report && <ReportView report={report} />}
+      </main>
+      <SiteFooter />
+    </>
   );
 }
